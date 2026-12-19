@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
 using System.Windows.Media;
 using GorevYolluklari.Core.Documents;
 using GorevYolluklari.Core.Records;
@@ -16,7 +14,6 @@ public partial class MainWindow
     private bool _permanentExpensesOpen;
     private FrameworkElement? _permanentCalculatedArea;
     private TextBlock? _permanentResultHint;
-    private ScrollViewer? _entryBoardScroll;
 
     private void ResetPermanentStep()
     {
@@ -26,136 +23,39 @@ public partial class MainWindow
         _permanentResultHint = null;
     }
 
-    // Tek bir üç kartlı düzen, iki görev türünde de kullanılır.
-    // Dış sayfa yalnız dikey; kartların kaydırması yalnız yataydır.
     private (StackPanel Person, StackPanel Task, StackPanel Result) BuildThreeCardWorkspace(
         string taskTitle, string personTitle = "1 · Kişi", string thirdTitle = "3 · Sonuç")
     {
-        var board = new Grid { MinWidth = 1140 };
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.08, GridUnitType.Star) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.08, GridUnitType.Star) });
-
-        var holders = Enumerable.Range(0, 3).Select(_ => new Grid()).ToArray();
-        for (var i = 0; i < holders.Length; i++)
-        {
-            System.Windows.Controls.Grid.SetColumn(holders[i], i * 2);
-            board.Children.Add(holders[i]);
-        }
-
-        var boardScroll = new ScrollViewer
-        {
-            Content = board,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Visible,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            CanContentScroll = false,
-            HorizontalAlignment = HorizontalAlignment.Left
-        };
-        // StackPanel kendi içeriğini sonsuz genişlikte ölçtüğünden scrollbar daha önce
-        // gerçek bir viewport alamıyordu. Dış viewport genişliğine sabitle.
-        boardScroll.SetBinding(FrameworkElement.WidthProperty,
-            new Binding(nameof(ScrollViewer.ViewportWidth)) { Source = PageScroll });
-        boardScroll.SizeChanged += (_, _) =>
-            board.MinWidth = Math.Max(1140, boardScroll.ViewportWidth);
-
-        boardScroll.PreviewMouseWheel += (_, e) =>
-        {
-            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
-                boardScroll.ScrollToHorizontalOffset(boardScroll.HorizontalOffset - e.Delta);
-            else
-                PageScroll.ScrollToVerticalOffset(PageScroll.VerticalOffset - e.Delta);
-            e.Handled = true;
-        };
-        // Dar ekranlarda ilk/orta/son kart arasında ekranın altında kaydırma
-        // çubuğunu aramadan geçiş. Geniş ekranda gereksiz yere görünmez.
-        var quickNav = new WrapPanel { Margin = new(0, 0, 0, 7), Visibility = Visibility.Collapsed };
-        var steps = new[] { "1 · Kişi", "2 · Görev", thirdTitle };
-        for (var i = 0; i < steps.Length; i++)
-        {
-            var step = i;
-            var jump = new Button
-            {
-                Content = steps[i],
-                Style = (Style)FindResource("HakedisSecondaryAction")
-            };
-            System.Windows.Automation.AutomationProperties.SetName(jump, "Git: " + steps[i]);
-            jump.Click += (_, _) =>
-            {
-                boardScroll.UpdateLayout();
-                var offset = step switch
-                {
-                    0 => 0d,
-                    1 => Math.Min(boardScroll.ScrollableWidth, board.ActualWidth / 3d),
-                    _ => boardScroll.ScrollableWidth
-                };
-                boardScroll.ScrollToHorizontalOffset(offset);
-            };
-            quickNav.Children.Add(jump);
-        }
-        void UpdateQuickNav() =>
-            quickNav.Visibility = boardScroll.ScrollableWidth > 8d ? Visibility.Visible : Visibility.Collapsed;
-        boardScroll.ScrollChanged += (_, _) => UpdateQuickNav();
-        boardScroll.Loaded += (_, _) => UpdateQuickNav();
-        Page.Children.Add(quickNav);
-        Page.Children.Add(boardScroll);
-        _entryBoardScroll = boardScroll;
-        return (
-            Card(personTitle, holders[0]),
-            Card(taskTitle, holders[1]),
-            Card(thirdTitle, holders[2]));
+        var cards = BuildInputCards(personTitle, taskTitle, thirdTitle);
+        return (cards[0], cards[1], cards[2]);
     }
 
     private (StackPanel Left, StackPanel Right) BuildTwoCardInputWorkspace(string leftTitle, string rightTitle)
     {
-        var grid = new Grid { MinWidth = 770 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
-        var left = new Grid();
-        var right = new Grid();
-        System.Windows.Controls.Grid.SetColumn(right, 2);
-        grid.Children.Add(left);
-        grid.Children.Add(right);
-        var scroll = new ScrollViewer
-        {
-            Content = grid, HorizontalScrollBarVisibility = ScrollBarVisibility.Visible,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            CanContentScroll = false
-        };
-        scroll.SetBinding(FrameworkElement.WidthProperty,
-            new Binding(nameof(ScrollViewer.ViewportWidth)) { Source = PageScroll });
-        scroll.SizeChanged += (_, _) => grid.MinWidth = Math.Max(770, scroll.ViewportWidth);
-        scroll.PreviewMouseWheel += (_, e) =>
-        {
-            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
-                scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset - e.Delta);
-            else
-                PageScroll.ScrollToVerticalOffset(PageScroll.VerticalOffset - e.Delta);
-            e.Handled = true;
-        };
-        var nav = new WrapPanel { Margin = new(0, 0, 0, 7) };
-        var first = new Button { Content = "1 · Tarife", Style = (Style)FindResource("HakedisSecondaryAction") };
-        var second = new Button { Content = "2 · Görev", Style = (Style)FindResource("HakedisSecondaryAction") };
-        first.Click += (_, _) => scroll.ScrollToLeftEnd();
-        second.Click += (_, _) => scroll.ScrollToRightEnd();
-        nav.Children.Add(first);
-        nav.Children.Add(second);
-        void RefreshNav() => nav.Visibility = scroll.ScrollableWidth > 8 ? Visibility.Visible : Visibility.Collapsed;
-        scroll.ScrollChanged += (_, _) => RefreshNav();
-        scroll.Loaded += (_, _) => RefreshNav();
-        Page.Children.Add(nav);
-        Page.Children.Add(scroll);
-        _entryBoardScroll = scroll;
-        return (Card(leftTitle, left), Card(rightTitle, right));
+        var cards = BuildInputCards(leftTitle, rightTitle);
+        return (cards[0], cards[1]);
     }
 
-    private void FocusResultCard()
+    private StackPanel[] BuildInputCards(params string[] titles)
     {
-        if (_entryBoardScroll is null) return;
-        _entryBoardScroll.UpdateLayout();
-        _entryBoardScroll.ScrollToRightEnd();
+        var layout = new System.Windows.Controls.Primitives.UniformGrid();
+        var style = new Style(typeof(System.Windows.Controls.Primitives.UniformGrid));
+        style.Setters.Add(new Setter(System.Windows.Controls.Primitives.UniformGrid.ColumnsProperty, titles.Length));
+        var narrow = new DataTrigger
+        {
+            Binding = new System.Windows.Data.Binding(nameof(CompactInputLayout)) { Source = this },
+            Value = true
+        };
+        narrow.Setters.Add(new Setter(System.Windows.Controls.Primitives.UniformGrid.ColumnsProperty, 1));
+        style.Triggers.Add(narrow);
+        layout.Style = style;
+        Page.Children.Add(layout);
+        return titles.Select(title =>
+        {
+            var holder = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+            layout.Children.Add(holder);
+            return Card(title, holder);
+        }).ToArray();
     }
 
     private static int IndicatorGroup(int value) =>
@@ -192,24 +92,6 @@ public partial class MainWindow
         var person = _formPerson!;
         var (tariff, route) = BuildTwoCardInputWorkspace(
             "1 · Tarife ve Aile", "2 · Eski ve Yeni Görev Yeri");
-
-        tariff.Children.Add(Text("2026 genel memur/hizmetli tarifesi. Yalnız hesap için gerekli değerleri seçin.", 12));
-        tariff.Children.Add(new Label
-        {
-            Content = "Bütçe Dönemi",
-            Style = (Style)FindResource("HakedisFieldLabel")
-        });
-        CiteLastLabel(tariff, "Bütçe Dönemi", "H2026");
-        tariff.Children.Add(new Border
-        {
-            Style = (Style)FindResource("HakedisInfoCard"),
-            Child = new TextBlock
-            {
-                Text = "2026 (01 Ocak – 31 Aralık)",
-                Foreground = (Brush)FindResource("HakedisTextBrush"),
-                FontWeight = FontWeights.SemiBold
-            }
-        });
 
         LegalChoice(tariff, "Aylık Kadro Derecesi", Enumerable.Range(1, 15),
             person, nameof(person.Grade), "H2026");
@@ -264,7 +146,6 @@ public partial class MainWindow
         LegalField(route, "Taşıt Ücreti (1 kişi için TL, varsa)", duty,
             nameof(duty.TravelFarePerPerson), "M27", "M44");
 
-        Button(route, "Hesapla", PreviewPermanent);
     }
 
     private void MoveToPermanentAssignment()

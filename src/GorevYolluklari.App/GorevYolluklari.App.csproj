@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>GorevYolluklari</AssemblyName>
     <RootNamespace>GorevYolluklari.App</RootNamespace>
-    <Version>0.8.0</Version>
-    <ApplicationIcon>Assets/GorevYolluklari.ico</ApplicationIcon><Title>Görev Yollukları Hesaplama Sistemi</Title>
+    <Version>1.0.2</Version>
+    <ApplicationIcon>Assets/GorevYolluklari.ico</ApplicationIcon><Title>Görev Yolluğu Hesaplayıcısı (GYH)</Title>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/RotaBelge.png" />
@@ -21,5 +21,5 @@
     <ProjectReference Include="..\GorevYolluklari.Application\GorevYolluklari.Application.csproj" />
     <ProjectReference Include="..\GorevYolluklari.Documents\GorevYolluklari.Documents.csproj" />
   </ItemGroup>
-  <ItemGroup><Content Include="../../Kaynaklar/02_Butce_ve_Tarifeler/2026_H_Cetveli_Dogrulanmis_OnHesap.json" Link="Kaynaklar/02_Butce_ve_Tarifeler/2026_H_Cetveli_Dogrulanmis_OnHesap.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../../Kaynaklar/02_Butce_ve_Tarifeler/2026_H_Cetveli_Dogrulanmis_OnHesap.json" LogicalName="DefaultTariff2026.json" /></ItemGroup>
 </Project>

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 using GorevYolluklari.Core.Records;
 using GorevYolluklari.Core.Tariffs;
 
@@ -36,25 +35,6 @@ public partial class MainWindow
             "2 · Gidiş ve Dönüş", "1 · Bütçe ve Tarife",
             "3 · Görev ve Konaklama");
 
-        tariff.Children.Add(Text("2026 · Yurt içi geçici görev. Genel memur/hizmetli ön hesap.", 12));
-        var period = new StackPanel();
-        tariff.Children.Add(period);
-        period.Children.Add(new Label
-        {
-            Content = "Bütçe Dönemi",
-            Style = (Style)FindResource("HakedisFieldLabel")
-        });
-        CiteLastLabel(period, "Bütçe Dönemi", "H2026");
-        period.Children.Add(new Border
-        {
-            Style = (Style)FindResource("HakedisInfoCard"),
-            Child = new TextBlock
-            {
-                Text = "2026 (01 Ocak – 31 Aralık)",
-                Foreground = (Brush)FindResource("HakedisTextBrush"),
-                FontWeight = FontWeights.SemiBold
-            }
-        });
         LegalChoice(tariff, "Aylık Kadro Derecesi", Enumerable.Range(1, 15),
             person, nameof(person.Grade), "H2026");
         var indicatorOptions = new[]
@@ -88,7 +68,6 @@ public partial class MainWindow
         tariff.Children.Add(indicator);
         RegisterIssue(nameof(person.Indicator), indicator, tariff);
 
-        travel.Children.Add(Text("Gidiş ve dönüş giderlerini ayrı girin. Gündelik oranını görev koşullarına göre seçin.", 12));
         LegalField(travel, "Gidiş Ulaşım Ücretleri Toplamı (TL)", duty,
             nameof(duty.QuickOutboundFare), "M14", "M27");
         var shares = new[]
@@ -109,7 +88,6 @@ public partial class MainWindow
         LegalField(travel, "Dönüş Yol Gündelik Süresi (gün)", duty,
             nameof(duty.QuickReturnTravelDays), "M43");
 
-        lodging.Children.Add(Text("Görev, konaklama ve diğer uygun masraflar", 14));
         LegalField(lodging, "Görev Süresi (gün)", duty, nameof(duty.QuickWorkDays), "M42");
         LegalField(lodging, "Konaklama Süresi (gece)", duty,
             nameof(duty.QuickLodgingNights), "M33D", "H2026");
@@ -118,7 +96,5 @@ public partial class MainWindow
         LegalField(lodging, "Diğer Masraflar Toplamı (TL)", duty,
             nameof(duty.QuickOtherExpenses), "M14");
 
-        lodging.Children.Add(Text("Bu ekranda yalnız hesap girdileri yer alır. Sonuç, Hesapla panelinde gösterilecektir.", 12));
-        Button(lodging, "Hesapla", PreviewTemporary);
     }
 }

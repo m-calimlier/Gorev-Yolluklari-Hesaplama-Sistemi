@@ -1,5 +1,5 @@
 ﻿#ifndef AppVersion
- #define AppVersion "0.8.0"
+ #define AppVersion "1.0.2"
 #endif
 #ifndef PayloadDir
  #define PayloadDir "..\dist\payload"
@@ -49,9 +49,9 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Masaüstü kısayolu oluştur"; GroupDescription: "Kısayollar:"
 [Files]
-Source: "desktop-data.profile"; DestDir: "{app}"; Flags: ignoreversion
 ; Payload must be freshly published application binaries, never a user workspace.
-Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "Veri\*,Veriler\*,Yedekler\*,Ciktilar\*,Çıktılar\*,PDF\*,Loglar\*,InitialData\*,distribution.profile,*.pdb,*.log"
+Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "KULLANIM.md,Veri\*,Veriler\*,Yedekler\*,Ciktilar\*,Çıktılar\*,PDF\*,Loglar\*,InitialData\*,distribution.profile,*.pdb,*.log"
+Source: "{#PayloadDir}\KULLANIM.md"; DestDir: "{userdesktop}\Görev Yollukları Hesaplama Sistemi\Kaynaklar"; Flags: onlyifdoesntexist uninsneveruninstall
 [Icons]
 Name: "{userprograms}\Görev Yollukları Hesaplama Sistemi"; Filename: "{app}\GorevYolluklari.exe"
 Name: "{userprograms}\Görev Yollukları Hesaplama Sistemi Kaldır"; Filename: "{uninstallexe}"

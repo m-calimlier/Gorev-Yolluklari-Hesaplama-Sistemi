@@ -14,37 +14,35 @@
   <Setter Property="Margin" Value="0,0,8,0"/>
  </Style>
  <Style x:Key="WorkspaceNavigationItem" TargetType="ListBoxItem">
-  <Setter Property="DockPanel.Dock" Value="Top"/>
-  <Setter Property="Padding" Value="10,11"/>
-  <Setter Property="Margin" Value="0,0,0,4"/>
+  <Setter Property="Padding" Value="11,0"/>
+  <Setter Property="Cursor" Value="Hand"/>
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
   <Setter Property="Template">
    <Setter.Value>
     <ControlTemplate TargetType="ListBoxItem">
-     <Border x:Name="Tile" Background="Transparent" BorderBrush="Transparent"
-             BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
-     </Border>
+     <Grid x:Name="Tile" Background="Transparent">
+      <Border x:Name="Accent" Width="4" HorizontalAlignment="Left" Background="Transparent"/>
+      <Border x:Name="FocusOutline" BorderThickness="1" BorderBrush="Transparent"
+              Padding="{TemplateBinding Padding}">
+       <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center"
+                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+      </Border>
+     </Grid>
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
        <Setter TargetName="Tile" Property="Background" Value="#243C5E"/>
       </Trigger>
       <Trigger Property="IsSelected" Value="True">
        <Setter TargetName="Tile" Property="Background" Value="#243C5E"/>
-       <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Gold}"/>
+       <Setter TargetName="Accent" Property="Background" Value="{StaticResource Gold}"/>
       </Trigger>
       <Trigger Property="IsKeyboardFocused" Value="True">
-       <Setter TargetName="Tile" Property="BorderBrush" Value="#BCD4F3"/>
+       <Setter TargetName="FocusOutline" Property="BorderBrush" Value="#BCD4F3"/>
       </Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value>
   </Setter>
-  <Style.Triggers>
-   <DataTrigger Binding="{Binding}" Value="Kaynaklar">
-    <Setter Property="DockPanel.Dock" Value="Bottom"/>
-   </DataTrigger>
-  </Style.Triggers>
  </Style>
  <Style x:Key="SecondaryAction" TargetType="Button">
   <Setter Property="Background" Value="#233955"/>

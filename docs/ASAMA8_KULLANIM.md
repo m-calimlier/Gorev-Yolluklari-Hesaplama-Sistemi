@@ -1,16 +1,18 @@
 # Aşama 8 kısa kullanım
 
-## Veri girişi
+## Görev panelleri
 
-Uygulama Veri Girişi panelinde açılır. Geçici görev veya Sürekli görev sekmesini seçin. İlk kartta mevcut personeli açılır listeden seçin veya Yeni kişi seçeneğiyle bilgilerini doldurun. Kişiyi kaydet düğmesi yeni kişiyi saklar ve sağdaki görev kartını açar. Daha önce kaydedilmiş kişiyi seçtiğinizde görev kartı doğrudan açılır. Belge numarası, uygulamanın ürettiği benzersiz görev kodudur. Görev oluru veya atama kararının numarasını kanıt bölümüne girin. Geçici görevde tarihleri takvimden, saat ve dakikayı açılır listelerden seçin. Sürekli görev sırası Kişi → Atama Ve Güzergâh → Sonuç şeklindedir. Atama adımında yalnız atama / işlem tarihi seçilir. Sonuçta Yer Değiştirmeyi Giderlere Aktar düğmesi tek gider satırı oluşturur. Taşıt, avans ve PDF işlemleri sonuçtaki açılır bölümde yapılır.
+Sol menüden Geçici Görev veya Sürekli Görev seçin. Geçici görevde gidiş ve dönüş gündelik oranlarını, görev süresini ve varsa giderleri girin. Sürekli görevde tarifeyi, güzergâhı, mesafeyi ve varsa aile ferdi sayısı ile taşıt ücretini girin. Aile sayısına personelin kendisini eklemeyin.
 
-Mahalliyet, görev oluru ve inceleyen beyanını girin. İşaretler yalnız kullanıcı beyanını kaydeder; uygulama belge içeriğini okuyup hukuki yetki doğrulamaz. Gerekçesiz otomatik hak sahipliği kararı üretilmez.
+Girdiler geçerli oldukça tutar kartları aynı panelde güncellenir. İki panel ayrı taslak tutar. Kaydet veya Kaydet / PDF oluştur seçeneği, hesabı Çıktı paneline ekler.
 
-Çıkış ve varış için il ve ilçe seçin. Liste internet olmadan da kullanılabilir. Sürekli görevde aile sayısına personelin kendisini eklemeyin. Hak sahipliği incelenmiş aile fertlerini sayın. İki yer seçildiğinde uygulama KGM mesafesini sorgular. Bağlantı veya sonuç sorunu varsa kilometreyi ve dayanağını elle girin. Sonucu incelerken mesafenin görevin gerçek güzergâhına uyduğunu kontrol edin. Sonuç yalnız yer değiştirme bileşenidir. Çok günlü geçici görevde açılır bölümde geçmiş gün defteri ve ayrı incelenmiş hak günleri gerekir. Takvimden otomatik hak günü türetilmez.
+## Çıktı
 
-Formun altındaki Kaydet düğmesi alanları kontrol eder ve ön hesabı çalıştırır. Başarılı kayıttan sonra bildirim görünür ve Hesapla paneli açılır. Eksik veya geçersiz veri olduğunda form açık kalır.
+Görev seçerek ayrıntılarını inceleyin. Düzenle seçili görevi ilgili giriş panelinde açar. PDF oluştur kayıtlı hesap üzerinden çıktı alır. Çıktı klasörünü aç düğmesi PDF klasörünü gösterir.
 
-Seyahat takvimi bölümünde gidiş varışı, görev başlangıç/bitişi, dönüş hareketi ve kanıtları girerek m.43 aday sürelerini görebilirsiniz. Bu listeler onaylı hak günleri değildir; gün tablosuna veya tutara otomatik aktarılmaz. Eksik saat, kronoloji veya saat dilimi şüphesi inceleme sonucuna gider.
+## Eski kayıtlar
+
+Aşağıdaki belge ve gider alanları bu alanları kullanan eski kayıtlara aittir.
 
 ## Gider ve belge taslağı
 

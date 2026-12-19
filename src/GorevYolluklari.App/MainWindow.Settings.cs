@@ -57,7 +57,7 @@ public partial class MainWindow
     {
         var card = Card(title);
         var editors = new List<TextBox>();
-        var layout = new UniformGrid { Columns = 2 };
+        var layout = new UniformGrid { Columns = 3 };
         card.Children.Add(layout);
         foreach (var field in fields)
         {
@@ -131,19 +131,25 @@ public partial class MainWindow
     private void SourcesPage()
     {
         Page.Children.Add(Text("Hesap Dayanakları", 28));
-        var card = Card("Yalnız kullanılan temel mevzuat");
-        card.Children.Add(Text(
-            "Geçici/Sürekli Görev hesapları için gerekli madde ve 2026 tarifesi. " +
-            "İlgili olmayan eski yardımcı görüşler bu ekrandan kaldırıldı; mevcut arşiv dosyaları silinmedi.", 12));
+        var card = Card("Resmî Belgeler");
         AddSource(card, "6245 sayılı Harcırah Kanunu", "01_Mevzuat/6245_Harcirah_Kanunu.pdf",
             HarcirahOfficialUrl);
         AddSource(card, "2026 H Cetveli I-B", "02_Butce_ve_Tarifeler/2026_H_Cetveli.pdf",
             H2026OfficialUrl);
-        foreach (var id in new[] { "M14", "M27", "M33D", "M39", "M42", "M43", "M44", "M45", "H2026" })
+        var (left, right) = EntryRow();
+        AddLegalLinks(Card("Geçici Görev", left), "M14", "M27", "M33D", "M39", "M42", "M43");
+        AddLegalLinks(Card("Sürekli Görev ve Tarife", right), "M44", "M45", "H2026");
+    }
+
+    private void AddLegalLinks(Panel panel, params string[] ids)
+    {
+        foreach (var id in ids)
         {
             var code = id;
             var source = LegalSections[id];
-            Button(card, source.Title + " (" + source.Reference + ")", () => ShowLegalSection(code));
+            var link = Button(panel, source.Title + " (" + source.Reference + ")", () => ShowLegalSection(code));
+            link.HorizontalContentAlignment = HorizontalAlignment.Left;
+            link.Content = new TextBlock { Text = (string)link.Content, TextWrapping = TextWrapping.Wrap };
         }
     }
 

@@ -3,7 +3,8 @@
 public static class PortablePaths
 {
     // Açık test/taşıma seçeneği; varsayılan kalıcı veri kökü yalnız masaüstüdür.
-    public static string Root => Path.GetFullPath((File.Exists(Path.Combine(AppContext.BaseDirectory, "desktop-data.profile")) ? null : Environment.GetEnvironmentVariable("GOREV_YOLLUKLARI_ROOT")) ?? ResolveDesktopRoot(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)));
+    internal static string? TestRoot { get; set; }
+    public static string Root => TestRoot ?? ResolveDesktopRoot(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
     public static string ResolveDesktopRoot(string desktop)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(desktop);
@@ -20,13 +21,5 @@ public static class PortablePaths
         Directory.CreateDirectory(Backups);
         Directory.CreateDirectory(Outputs);
         Directory.CreateDirectory(Sources);
-        var packaged = Path.Combine(AppContext.BaseDirectory, "Kaynaklar");
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GOREV_YOLLUKLARI_ROOT")) && Directory.Exists(packaged) && !Path.GetFullPath(packaged).Equals(Sources, StringComparison.OrdinalIgnoreCase))
-            foreach (var file in Directory.EnumerateFiles(packaged, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
-            {
-                var target = Path.Combine(Sources, Path.GetRelativePath(packaged, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                if (!File.Exists(target)) File.Copy(file, target, false);
-            }
     }
 }

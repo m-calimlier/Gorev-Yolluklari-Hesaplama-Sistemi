@@ -1,3 +1,4 @@
+using System.IO;
 using GorevYolluklari.Core.Documents;
 using GorevYolluklari.Core.Records;
 
@@ -5,12 +6,38 @@ namespace GorevYolluklari.App;
 
 public partial class MainWindow
 {
-    // Hesapla komutu kalıcı veri yazmaz. Hesap sonucu ayrı Hesapla panelinde
-    // incelenir. Kullanıcı Kaydet / PDF oluştur dediğinde kayıt atomik yazılır.
+    private System.Windows.Controls.StackPanel? _liveCards;
     private DutyRecord? _pendingDuty;
     private PersonnelRecord? _pendingPerson;
 
-    private void CalculateToResults()
+    private void CalculateToResults() => RefreshLiveCalculation(showErrors: true);
+
+    private void RefreshLiveCalculation(bool showErrors = false)
+    {
+        if (_liveCards is null || _form is null || _formPerson is null) return;
+        _pendingDuty = null;
+        _pendingPerson = null;
+        _liveCards.Children.Clear();
+        if (!showErrors && _editors.OfType<System.Windows.Controls.TextBox>()
+                .Any(System.Windows.Controls.Validation.GetHasError))
+        {
+            _liveCards.Children.Add(Text("Hatalı girişleri düzeltin."));
+            return;
+        }
+        try
+        {
+            CalculatePreview(showErrors);
+            RenderCalculationCards(_pendingDuty!, _pendingPerson!, _liveCards);
+        }
+        catch (Exception ex) when (!showErrors && ex is InvalidOperationException or ArgumentException or IOException or OverflowException)
+        {
+            _pendingDuty = null;
+            _pendingPerson = null;
+            _liveCards.Children.Add(Text(ex.Message, 12));
+        }
+    }
+
+    private void CalculatePreview(bool showErrors)
     {
         var duty = Duty();
         if (_formPerson is null)
@@ -23,14 +50,20 @@ public partial class MainWindow
 
         var person = Copy(_formPerson);
         var candidate = Copy(duty);
-        CheckFormIssues(DutyIssues(candidate, person, includeExpenses: false));
+        void Validate(IEnumerable<(string Key, string Message)> issues)
+        {
+            if (showErrors) CheckFormIssues(issues);
+            else if (issues.FirstOrDefault() is { Message: { } message })
+                throw new InvalidOperationException(message);
+        }
+        Validate(DutyIssues(candidate, person, includeExpenses: false));
         var service = Service;
         var preview = service.PreviewForCalculation(person, candidate);
         if (preview.Amount is null)
         {
             var field = candidate.Kind == DraftKind.PermanentDuty ? "Destination"
                 : candidate.QuickTemporaryEnabled ? "QuickWorkDays" : "ReviewedDays";
-            CheckFormIssues([(field, preview.Explanation)]);
+            Validate([(field, preview.Explanation)]);
         }
 
         // Önizleme ile daha sonra kaydedilecek giderler birebir aynı olur.
@@ -43,24 +76,14 @@ public partial class MainWindow
 
         candidate.Snapshot = service.PreviewForCalculation(person, candidate);
         if (!candidate.QuickTemporaryEnabled)
-            CheckFormIssues(CalculatedExpenseIssues(candidate, candidate.Snapshot));
-        CheckFormIssues(ExpenseIssues(candidate));
+            Validate(CalculatedExpenseIssues(candidate, candidate.Snapshot));
+        Validate(ExpenseIssues(candidate));
         if (candidate.Advance < 0 ||
             candidate.Advance > candidate.Expenses.Sum(x => x.Amount))
-            CheckFormIssues([("Advance", "Avans, hesaplanan gider toplamını aşamaz.")]);
+            Validate([("Advance", "Avans, hesaplanan gider toplamını aşamaz.")]);
 
         _pendingDuty = candidate;
         _pendingPerson = person;
-        Navigation.SelectedIndex = 2;
-        Status.Text = "Hesaplandı. Hesapla panelinden tutarları inceleyin; isterseniz Kaydet / PDF oluştur seçin.";
-    }
-
-    private void EditPendingCalculation()
-    {
-        _pendingDuty = null;
-        _pendingPerson = null;
-        Navigation.SelectedIndex = 1;
-        Status.Text = "Hesap girdilerine döndünüz. Değişiklikler henüz kaydedilmedi.";
     }
 
     private void DiscardPendingCalculation()
@@ -71,7 +94,6 @@ public partial class MainWindow
         _pendingDuty = null;
         _pendingPerson = null;
         ClearEntry();
-        Navigation.SelectedIndex = 1;
         ShowPage();
         Status.Text = "Kaydedilmemiş hesap temizlendi.";
     }
@@ -80,8 +102,6 @@ public partial class MainWindow
     {
         if (_pendingDuty is null || _pendingPerson is null || _form is null)
             throw new InvalidOperationException("Kaydedilecek güncel hesap yok.");
-        // Önizleme verileri, kullanıcı sonuç ekranındayken değiştirilemez.
-        // Kayıt işlemi orijinal formdan yeniden hesaplar ve sayısal doğrulamayı tekrar yapar.
         SaveEntryCore(notify: false);
         var saved = _vm.SelectedDuty ??
             throw new InvalidOperationException("Kayıt tamamlandı fakat görev seçilemedi.");

@@ -6,16 +6,16 @@
  <SolidColorBrush x:Key="HakedisTextBrush" Color="#F0F6FC"/>
  <SolidColorBrush x:Key="HakedisMutedBrush" Color="#B9CDDF"/>
  <SolidColorBrush x:Key="HakedisTableBrush" Color="#09283F"/>
- <SolidColorBrush x:Key="HakedisGoldBrush" Color="#E8C778"/>
+ <SolidColorBrush x:Key="HakedisGoldBrush" Color="#F4C45E"/>
  <SolidColorBrush x:Key="HakedisLineBrush" Color="#466780"/>
  <LinearGradientBrush x:Key="HakedisInputBrush" StartPoint="0,0" EndPoint="0,1">
    <GradientStop Color="#264E69" Offset="0"/>
    <GradientStop Color="#12354D" Offset="1"/>
  </LinearGradientBrush>
  <LinearGradientBrush x:Key="HakedisPanelBrush" StartPoint="0,0" EndPoint="1,1">
-   <GradientStop Color="#123952" Offset="0"/>
-   <GradientStop Color="#0B2C44" Offset="0.58"/>
-   <GradientStop Color="#071F33" Offset="1"/>
+   <GradientStop Color="#193550" Offset="0"/>
+   <GradientStop Color="#132541" Offset="0.58"/>
+   <GradientStop Color="#0B1C31" Offset="1"/>
  </LinearGradientBrush>
  <LinearGradientBrush x:Key="HakedisPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
    <GradientStop Color="#F5D995" Offset="0"/>
@@ -34,7 +34,7 @@
  <Style x:Key="HakedisCardTitle" TargetType="TextBlock">
    <Setter Property="Foreground" Value="{StaticResource HakedisGoldBrush}"/>
    <Setter Property="FontSize" Value="18"/>
-   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="FontWeight" Value="Bold"/>
    <Setter Property="TextWrapping" Value="Wrap"/>
    <Setter Property="Margin" Value="0,0,0,10"/>
  </Style>
@@ -111,17 +111,17 @@
    <Setter Property="Margin" Value="0,2,0,12"/>
  </Style>
  <Style x:Key="HakedisMetricCard" TargetType="Border">
-   <Setter Property="Background" Value="{StaticResource HakedisPanelBrush}"/>
-   <Setter Property="BorderBrush" Value="#AD9054"/>
-   <Setter Property="BorderThickness" Value="1.2"/>
-   <Setter Property="CornerRadius" Value="11"/>
-   <Setter Property="Padding" Value="14"/>
-   <Setter Property="Margin" Value="0,4,0,12"/>
-   <Setter Property="MinHeight" Value="82"/>
-   <Setter Property="Effect"><Setter.Value>
-     <DropShadowEffect Color="#BD9447" BlurRadius="10" ShadowDepth="2" Opacity="0.14"/>
-   </Setter.Value></Setter>
+  <Setter Property="Padding" Value="8.5"/><Setter Property="MinHeight" Value="74"/><Setter Property="CornerRadius" Value="12"/><Setter Property="BorderThickness" Value="1.25"/><Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#133F60" Offset="0"/><GradientStop Color="#0A2946" Offset="0.55"/><GradientStop Color="#061D35" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+  <Setter Property="BorderBrush"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F4D99A" Offset="0"/><GradientStop Color="#B78B42" Offset="0.35"/><GradientStop Color="#3E5361" Offset="0.72"/><GradientStop Color="#CAAA64" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+  <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#BD9447" BlurRadius="10" ShadowDepth="2" Opacity="0.14"/></Setter.Value></Setter>
  </Style>
+ <SolidColorBrush x:Key="MetricGold" Color="#E8C778"/>
+ <DrawingImage x:Key="MetricCoins"><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Geometry="M 3,8 C 3,2 29,2 29,8 C 29,14 3,14 3,8 M 3,8 L 3,22 C 3,29 29,29 29,22 L 29,8 M 3,15 C 3,22 29,22 29,15"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.6"/></GeometryDrawing.Pen></GeometryDrawing></DrawingGroup></DrawingImage.Drawing></DrawingImage>
+ <DrawingImage x:Key="MetricTransfer"><DrawingImage.Drawing><GeometryDrawing Geometry="M 2,9 L 29,9 M 22,2 L 29,9 L 22,16 M 30,23 L 3,23 M 10,16 L 3,23 L 10,30"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingImage.Drawing></DrawingImage>
+ <DrawingImage x:Key="MetricShield"><DrawingImage.Drawing><GeometryDrawing Geometry="M 16,1 L 29,6 L 27,19 Q 24,28 16,31 Q 8,28 5,19 L 3,6 Z M 10,16 L 14,20 L 23,11"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingImage.Drawing></DrawingImage>
+ <DrawingImage x:Key="MetricBank"><DrawingImage.Drawing><GeometryDrawing Geometry="M 2,10 L 16,2 L 30,10 Z M 4,14 L 28,14 M 7,14 L 7,27 M 16,14 L 16,27 M 25,14 L 25,27 M 2,30 L 30,30"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingImage.Drawing></DrawingImage>
+ <DrawingImage x:Key="MetricClock"><DrawingImage.Drawing><DrawingGroup><GeometryDrawing><GeometryDrawing.Geometry><EllipseGeometry Center="16,16" RadiusX="14" RadiusY="14"/></GeometryDrawing.Geometry><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing><GeometryDrawing Geometry="M 16,7 L 16,16 L 23,20"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingGroup></DrawingImage.Drawing></DrawingImage>
+ <DrawingImage x:Key="MetricDeductions"><DrawingImage.Drawing><GeometryDrawing Geometry="M 6,2 L 26,2 L 26,30 L 21,27 L 16,30 L 11,27 L 6,30 Z M 11,10 L 21,10 M 11,16 L 21,16 M 11,22 L 18,22"><GeometryDrawing.Pen><Pen Brush="{StaticResource MetricGold}" Thickness="1.8"/></GeometryDrawing.Pen></GeometryDrawing></DrawingImage.Drawing></DrawingImage>
  <Style x:Key="HakedisStatusBanner" TargetType="Border">
    <Setter Property="Background" Value="#09283F"/>
    <Setter Property="BorderBrush" Value="#466780"/>
@@ -130,6 +130,90 @@
    <Setter Property="Padding" Value="10,8"/>
  </Style>
  <!-- Ek Ders'in ModernDataGrid/hybrid-editor desenine uyarlama. -->
+ <Style x:Key="GyhCaptionButton" TargetType="Button">
+   <Setter Property="Width" Value="42"/><Setter Property="Height" Value="34"/>
+   <Setter Property="Margin" Value="2,0"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="CaptionTile" Background="{TemplateBinding Background}" CornerRadius="6">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionTile" Property="Background" Value="#23374E"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaptionTile" Property="Background" Value="#35546F"/></Trigger>
+     </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="GyhCaptionGlyph" TargetType="Path">
+   <Setter Property="Stroke" Value="White"/><Setter Property="StrokeThickness" Value="1.2"/>
+   <Setter Property="Width" Value="12"/><Setter Property="Height" Value="12"/>
+   <Setter Property="IsHitTestVisible" Value="False"/>
+ </Style>
+ <Style x:Key="GyhMaximizeGlyph" TargetType="Path" BasedOn="{StaticResource GyhCaptionGlyph}">
+   <Setter Property="Data" Value="M1,1 H11 V11 H1 Z"/>
+   <Style.Triggers>
+     <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+       <Setter Property="Data" Value="M3,3 V1 H11 V9 H9 M1,3 H9 V11 H1 Z"/>
+     </DataTrigger>
+   </Style.Triggers>
+ </Style>
+ <Style x:Key="OutputHybridText" TargetType="TextBlock">
+   <Setter Property="TextAlignment" Value="Center"/>
+   <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="HorizontalAlignment" Value="Stretch"/>
+ </Style>
+ <Style x:Key="OutputArchiveHeader" TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="#23374E"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
+   <Setter Property="FontSize" Value="11.5"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="BorderBrush" Value="#284660"/>
+   <Setter Property="BorderThickness" Value="0,0,1,0"/>
+   <Setter Property="Height" Value="32"/>
+ </Style>
+ <Style x:Key="OutputArchiveRow" TargetType="DataGridRow">
+   <Setter Property="Foreground" Value="#F0F6FC"/>
+   <Setter Property="FontSize" Value="11.5"/>
+   <Setter Property="BorderBrush" Value="#294D67"/>
+   <Setter Property="BorderThickness" Value="0,0,0,1"/>
+   <Style.Triggers>
+     <Trigger Property="IsSelected" Value="True">
+       <Setter Property="Background" Value="#A8D8F2"/>
+       <Setter Property="Foreground" Value="#08223A"/>
+     </Trigger>
+   </Style.Triggers>
+ </Style>
+ <Style x:Key="OutputArchiveCell" TargetType="DataGridCell">
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="7,3"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"/>
+   <Setter Property="Background" Value="Transparent"/>
+ </Style>
+ <Style x:Key="OutputArchiveGrid" TargetType="DataGrid">
+   <Setter Property="Background" Value="#111F36"/>
+   <Setter Property="RowBackground" Value="#111F36"/>
+   <Setter Property="AlternatingRowBackground" Value="#182943"/>
+   <Setter Property="BorderBrush" Value="#466780"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+   <Setter Property="HorizontalGridLinesBrush" Value="#294D67"/>
+   <Setter Property="HeadersVisibility" Value="Column"/>
+   <Setter Property="ColumnHeaderStyle" Value="{StaticResource OutputArchiveHeader}"/>
+   <Setter Property="RowStyle" Value="{StaticResource OutputArchiveRow}"/>
+   <Setter Property="CellStyle" Value="{StaticResource OutputArchiveCell}"/>
+ </Style>
+ <Style x:Key="OutputArchiveAction" TargetType="Button" BasedOn="{StaticResource HakedisSecondaryAction}">
+   <Setter Property="Width" Value="64"/><Setter Property="Margin" Value="3,0"/>
+   <Setter Property="Padding" Value="7,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+ </Style>
+ <Style x:Key="OutputArchiveDeleteAction" TargetType="Button" BasedOn="{StaticResource OutputArchiveAction}">
+   <Setter Property="Foreground" Value="#FFE4E9"/><Setter Property="Background" Value="#512A34"/>
+   <Setter Property="BorderBrush" Value="#AB6675"/>
+ </Style>
  <Style x:Key="HakedisDataGridRow" TargetType="DataGridRow">
    <Setter Property="Background" Value="#09283F"/>
    <Setter Property="Foreground" Value="#F0F6FC"/>

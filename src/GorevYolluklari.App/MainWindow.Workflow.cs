@@ -46,7 +46,7 @@ public partial class MainWindow
             _personChanged = true;
             return;
         }
-        if (Navigation.SelectedIndex == 1 &&
+        if (IsEntryPanel &&
             (source is null or ReviewedDayEntry or ExpenseEntry || ReferenceEquals(source, _form) || ReferenceEquals(source, _formPerson)))
             _formChanged = true;
         else
@@ -62,7 +62,7 @@ public partial class MainWindow
     private bool PersonIsReady => _formPerson is not null && _formPersonBaseline is not null &&
         JsonSerializer.Serialize(_formPerson) == _formPersonBaseline;
 
-    private (StackPanel Left, StackPanel Right) EntryRow()
+    private (StackPanel Left, StackPanel Right) EntryRow(Panel? parent = null)
     {
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
@@ -73,7 +73,7 @@ public partial class MainWindow
         System.Windows.Controls.Grid.SetColumn(right, 2);
         row.Children.Add(left);
         row.Children.Add(right);
-        Page.Children.Add(row);
+        (parent ?? Page).Children.Add(row);
         return (left, right);
     }
 
@@ -94,58 +94,38 @@ public partial class MainWindow
 
     private static T Copy<T>(T value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
 
-    private void EntryPage()
+    private sealed record EntryDraft(DutyRecord Duty, PersonnelRecord Person, string? Baseline, bool Changed, bool PersonChanged);
+    private readonly Dictionary<DraftKind, EntryDraft> _entryDrafts = [];
+    private bool IsEntryPanel => Navigation.SelectedIndex is 0 or 1;
+    private static int EntryIndex(DraftKind kind) => kind == DraftKind.TemporaryDuty ? 0 : 1;
+
+    private void StashEntry()
     {
-        Page.Children.Add(Text("Veri girişi", 28));
-        var tabs = new TabControl { Margin = new(0, 0, 0, 14), Style = (Style)FindResource("DutyTabs") };
-        var tabStyle = (Style)FindResource("DutyTab");
-        // WPF otomatik olarak bir sekme seçer. Görünmeyen boş sekme, açık kullanıcı seçimini korur.
-        tabs.Items.Add(new TabItem { Visibility = Visibility.Collapsed, IsEnabled = false });
-        tabs.Items.Add(new TabItem { Header = "Geçici Görev", Style = tabStyle });
-        tabs.Items.Add(new TabItem { Header = "Sürekli Görev", Style = tabStyle });
-        tabs.SelectedIndex = _selectedModule switch { DraftKind.TemporaryDuty => 1, DraftKind.PermanentDuty => 2, _ => 0 };
-        AutomationProperties.SetName(tabs, "Görev türü");
-        tabs.SelectionChanged += (_, e) =>
+        if (_form is not null && _formPerson is not null)
+            _entryDrafts[_form.Kind] = new(_form, _formPerson, _formPersonBaseline, _formChanged, _personChanged);
+    }
+
+    private void EntryPage(DraftKind kind)
+    {
+        if (_form?.Kind != kind)
         {
-            if (!ReferenceEquals(e.Source, tabs) || tabs.SelectedIndex < 1) return;
-            Safe(() =>
+            StashEntry();
+            ClearEntry();
+            if (_entryDrafts.Remove(kind, out var draft))
             {
-                var requested = tabs.SelectedIndex == 1 ? DraftKind.TemporaryDuty : DraftKind.PermanentDuty;
-                if ((_formChanged || _personChanged) && _dialog("Bu formdaki değişiklikler bırakılsın mı?", "Sekme değiştir", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
-                {
-                    ShowPage();
-                    return;
-                }
-                StartEntry(requested);
-            });
-            if (Page.Children.Contains(tabs) && tabs.SelectedIndex != (_selectedModule switch
-                { DraftKind.TemporaryDuty => 1, DraftKind.PermanentDuty => 2, _ => 0 }))
-                ShowPage();
-        };
-        Page.Children.Add(tabs);
-        if (_form is null) Card("Görev türünü seçin").Children.Add(Text("Geçici veya Sürekli görev sekmesinden başlayın."));
-        else
-        {
-            var existing = _vm.Duties.Where(d => d.Kind == _form.Kind).ToArray();
-            if (existing.Length > 0)
-            {
-                var picker = new ComboBox { ItemsSource = existing, SelectedItem = existing.FirstOrDefault(d => d.Id == _form.Id),
-                    Style = (Style)FindResource("HakedisFieldCombo") };
-                AutomationProperties.SetName(picker, "Mevcut görev");
-                Page.Children.Add(new Label { Content = "Mevcut Görevi Aç" });
-                Page.Children.Add(picker);
-                var restoring = false;
-                picker.SelectionChanged += (_, _) =>
-                {
-                    if (restoring || picker.SelectedItem is not DutyRecord duty || duty.Id == _form?.Id) return;
-                    Safe(() => OpenEntry(duty));
-                    restoring = true;
-                    picker.SelectedItem = existing.FirstOrDefault(d => d.Id == _form?.Id);
-                    restoring = false;
-                };
+                _form = draft.Duty;
+                _formPerson = draft.Person;
+                _formPersonBaseline = draft.Baseline;
+                _formChanged = draft.Changed;
+                _personChanged = draft.PersonChanged;
             }
-            DutyPage(_form);
+            else StartEntry(kind);
         }
+        Page.Children.Add(Text(kind == DraftKind.TemporaryDuty ? "Geçici görev" : "Sürekli görev", 25));
+        DutyPage(Duty());
+        _liveCards = new StackPanel();
+        Page.Children.Add(_liveCards);
+        RefreshLiveCalculation();
     }
 
     private void StartEntry(DraftKind kind)
@@ -168,13 +148,16 @@ public partial class MainWindow
         };
         _formChanged = false;
         _personChanged = false;
-        ShowPage();
     }
 
     private void OpenEntry(DutyRecord duty)
     {
-        if ((_formChanged || _personChanged) && _dialog("Açık formdaki değişiklikler bırakılsın mı?", "Görev formu", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+        if (((_form?.Kind == duty.Kind && (_formChanged || _personChanged)) ||
+             (_entryDrafts.TryGetValue(duty.Kind, out var draft) && (draft.Changed || draft.PersonChanged))) &&
+            _dialog("Bu görev türünün açık taslağı değiştirilsin mi?", "Görev formu", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
             return;
+        if (_form?.Kind != duty.Kind) StashEntry();
+        _entryDrafts.Remove(duty.Kind);
         ResetPermanentStep();
         _temporaryPreview = null;
         _pendingDuty = null;
@@ -185,8 +168,8 @@ public partial class MainWindow
         _formPersonBaseline = JsonSerializer.Serialize(_formPerson);
         _formChanged = false;
         _personChanged = false;
-        if (Navigation.SelectedIndex == 1) ShowPage();
-        else Navigation.SelectedIndex = 1;
+        if (Navigation.SelectedIndex == EntryIndex(duty.Kind)) ShowPage();
+        else Navigation.SelectedIndex = EntryIndex(duty.Kind);
     }
 
     private void BuildEntryPersonnel(Panel card)
@@ -282,9 +265,7 @@ public partial class MainWindow
     private void SaveCurrent()
     {
         if (Navigation.SelectedIndex == 1 && _form is not null)
-            CalculateToResults();
-        else if (Navigation.SelectedIndex == 2 && _pendingDuty is not null)
-            SavePendingAndMakePdf();
+            SaveEntry();
         else Save();
     }
 
@@ -372,6 +353,7 @@ public partial class MainWindow
         if (dutyIndex < 0) next.Duties.Add(candidate);
         else next.Duties[dutyIndex] = candidate;
         SaveWorkspace(next, candidate.Id);
+        _outputKind = candidate.Kind;
         ClearEntry();
         Status.Text = "Görev ve hesap sonucu kaydedildi.";
         if (notify) _dialog("Görev ve hesap sonucu kaydedildi.", "Kayıt başarılı", MessageBoxButton.OK);
@@ -543,54 +525,7 @@ public partial class MainWindow
         ShowPage();
     }
 
-    private void ResultsPage(bool home)
-    {
-        Page.Children.Add(Text(home ? "Hesap Arşivi" : "Hesaplama Sonucu", 28));
-
-        // Girişten Hesapla'ya geçildiğinde görev henüz kaydedilmemiştir.
-        // Sonuç burada gösterilir; kullanıcı Kaydet / PDF oluştur ile karar verir.
-        if (!home && _pendingDuty is not null && _pendingPerson is not null)
-        {
-            RenderCalculationCards(_pendingDuty, _pendingPerson, pending: true);
-            return;
-        }
-
-        var records = _vm.Duties.Where(d => d.Snapshot?.Amount is not null)
-            .OrderByDescending(d => d.Snapshot!.CreatedAt).ToArray();
-        if (records.Length == 0)
-        {
-            var empty = Card("Yeni yolluk hesabı");
-            empty.Children.Add(Text("Henüz hesaplanmış kayıt yok. Girişleri tamamlayıp Hesapla'ya basın."));
-            Button(empty, "Veri girişine git", () => Navigation.SelectedIndex = 1);
-            return;
-        }
-
-        var selected = records.Contains(_vm.SelectedDuty) ? _vm.SelectedDuty! : records[0];
-        _vm.SelectedDuty = selected;
-        var selection = Card("Kayıtlı Hesaplar");
-        var picker = new ComboBox
-        {
-            ItemsSource = records,
-            SelectedItem = selected,
-            Style = (Style)FindResource("HakedisFieldCombo")
-        };
-        AutomationProperties.SetName(picker, "Hesaplanmış görev");
-        selection.Children.Add(new Label
-        {
-            Content = "Hesaplanan görev",
-            Style = (Style)FindResource("HakedisFieldLabel")
-        });
-        selection.Children.Add(picker);
-        picker.SelectionChanged += (_, _) =>
-        {
-            if (picker.SelectedItem is not DutyRecord duty) return;
-            _vm.SelectedDuty = duty;
-            ShowPage();
-        };
-        RenderCalculationCards(selected, Person(selected), pending: false);
-    }
-
-    private void RenderCalculationCards(DutyRecord selected, PersonnelRecord person, bool pending)
+    private void RenderCalculationCards(DutyRecord selected, PersonnelRecord person, Panel parent)
     {
         var snapshot = selected.Snapshot ??
             throw new InvalidOperationException("Hesaplama sonucu mevcut değil.");
@@ -598,84 +533,46 @@ public partial class MainWindow
         var totals = selected.Expenses.Count == 0 ? null :
             GorevYolluklari.Core.Rules.YollukOdemeOzeti2026.Hesapla(selected.Expenses, selected.Advance);
 
-        var summary = Card(pending ? "Hesaplama Hazır · Henüz Kaydedilmedi" : "Yolluk Hesap Özeti");
+        var summary = Card("Canlı Hesap Özeti", parent);
         summary.Children.Add(Text(
             selected.Kind == DraftKind.TemporaryDuty
                 ? "YURT İÇİ GEÇİCİ GÖREV · 2026"
                 : "YURT İÇİ SÜREKLİ GÖREV · 2026", 12));
-        var metrics = new UniformGrid { Columns = 3, Margin = new(0, 5, 0, 12) };
-        metrics.Children.Add(Metric("Yolluk Toplamı", Money(totals?.Brut)));
-        metrics.Children.Add(Metric("Damga Vergisi", Money(totals?.DamgaVergisi)));
-        metrics.Children.Add(Metric("Hesaplanan Ödeme", Money(totals?.Net)));
-        summary.Children.Add(metrics);
-        if (selected.Advance > 0m)
-            summary.Children.Add(Text("Düşülen avans: " + Money(selected.Advance), 12));
-        if (pending)
-            summary.Children.Add(Text("Bu hesap yalnız önizlemedir. Kaydet / PDF oluştur'a basılmadan diske yazılmaz.", 12));
+        var metrics = new UniformGrid { Columns = 3, Rows = 3, Margin = new(0, 5, 0, 12) };
+        decimal Expense(DraftLineKind kind) => selected.Expenses.Where(item => item.Kind == kind).Sum(item => item.Amount);
+        decimal Part(string name) => snapshot.Components?.FirstOrDefault(item => item.Label == name)?.Amount ?? 0m;
+        void Add(string label, decimal? amount) => metrics.Children.Add(Metric(label, Money(amount)));
 
-        var (left, right) = EntryRow();
-        var details = Card("Gider Kalemleri", left);
-        if (selected.Expenses.Count == 0)
-            details.Children.Add(Text("Bu hesaba ait gider bulunamadı."));
-        foreach (var expense in selected.Expenses)
-        {
-            var line = new Grid { Margin = new(0, 4, 0, 4) };
-            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var description = new TextBlock
-            {
-                Text = expense.Description, TextWrapping = TextWrapping.Wrap,
-                Foreground = Brushes.LightSteelBlue, Margin = new(0, 2, 10, 2)
-            };
-            var price = new TextBlock
-            {
-                Text = Money(expense.Amount), Foreground = (Brush)FindResource("HakedisGoldBrush"),
-                FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center
-            };
-            System.Windows.Controls.Grid.SetColumn(price, 1);
-            line.Children.Add(description);
-            line.Children.Add(price);
-            details.Children.Add(line);
-            details.Children.Add(new Separator { Background = (Brush)FindResource("HakedisLineBrush"),
-                Margin = new(0, 4, 0, 4) });
-        }
-
-        var information = Card("Hesap Bilgileri", right);
-        information.Children.Add(Text("Gündelik tarifesi · " + Money(snapshot.DailyRate), 13));
-        information.Children.Add(Text("Dayanak · " + snapshot.LegalBasis + " · " +
-            snapshot.TariffReference, 12));
-        information.Children.Add(Text(snapshot.Explanation, 12));
+        Add("Yolluk Toplamı", totals?.Brut);
+        Add("Damga Vergisi", totals?.DamgaVergisi);
+        Add("Hesaplanan Ödeme", totals?.Net);
         if (selected.Kind == DraftKind.PermanentDuty)
-            information.Children.Add(Text(
-                "Ön hesap varsayımı: Seyahat gündeliği 1 gün ve kişi başına taşıt ücreti eşittir.", 12));
-        if (snapshot.RuleVersion.StartsWith("SIM-", StringComparison.Ordinal))
-            information.Children.Add(Text("Simülasyon değerleri: PDF üretilemez.", 12));
-        if (!pending && !Service.IsCurrent(person, selected))
-            information.Children.Add(Text("Bu kayıt güncel değil. Hesap bilgilerini yeniden kontrol edin.", 12));
-        if (!decision.MayPrintDraft)
         {
-            var error = Text(decision.Reason, 12);
-            error.Foreground = Brushes.LightCoral;
-            information.Children.Add(error);
+            Add("Kişi Seyahat Gündeliği", Expense(DraftLineKind.DailyAllowance));
+            Add("Aile Seyahat Gündeliği", Expense(DraftLineKind.FamilyDaily));
+            Add("Yer Değiştirme", Expense(DraftLineKind.Relocation));
+            Add("Kişi Taşıt Gideri", Expense(DraftLineKind.TicketOrTravel));
+            Add("Aile Taşıt Gideri", Expense(DraftLineKind.FamilyTravel));
+            Add("Gündelik Tarifesi", snapshot.DailyRate);
         }
         else
-            information.Children.Add(Text("Hesaplama PDF'si için tutar kontrolleri başarılı.", 12));
+        {
+            Add("Gidiş Ulaşım", selected.QuickTemporaryEnabled ? Part("Gidiş ulaşım") : Expense(DraftLineKind.TicketOrTravel));
+            Add("Dönüş Ulaşım", selected.QuickTemporaryEnabled ? Part("Dönüş ulaşım") : null);
+            Add("Yol Gündeliği", Part("Gidiş yol gündeliği") + Part("Dönüş yol gündeliği"));
+            Add("Görev Gündeliği", selected.QuickTemporaryEnabled ? Part("Görev gündeliği") : Expense(DraftLineKind.DailyAllowance));
+            Add("Konaklama", Expense(DraftLineKind.Accommodation));
+            Add("Diğer Masraflar", Expense(DraftLineKind.OtherEligible));
+        }
+        summary.Children.Add(metrics);
+        if (selected.Advance > 0m) summary.Children.Add(Text("Düşülen avans · " + Money(selected.Advance), 12));
+        if (!decision.MayPrintDraft) summary.Children.Add(Text(decision.Reason, 12));
 
-        // İşlemler yalnız bu panelde bulunur; veri girişinde kayıt/PDF düğmesi yoktur.
         var actions = new WrapPanel { Margin = new(0, 4, 0, 12) };
-        Page.Children.Add(actions);
-        if (pending)
-        {
-            Button(actions, "Sil", DiscardPendingCalculation);
-            Button(actions, "Düzenle", EditPendingCalculation);
-            Button(actions, "Kaydet / PDF oluştur", SavePendingAndMakePdf).IsEnabled = decision.MayPrintDraft;
-        }
-        else
-        {
-            Button(actions, "Sil", () => DeleteDuty(selected));
-            Button(actions, "Düzenle", () => OpenEntry(selected));
-            Button(actions, "PDF oluştur", () => MakePdf(selected)).IsEnabled = decision.MayPrintDraft;
-        }
+        parent.Children.Add(actions);
+        Button(actions, "Formu temizle", DiscardPendingCalculation);
+        Button(actions, "Kaydet", SaveEntry);
+        Button(actions, "Kaydet / PDF oluştur", SavePendingAndMakePdf).IsEnabled = decision.MayPrintDraft;
     }
 
     private static string Money(decimal? amount) => amount is decimal value ? value.ToString("N2", Tr) + " TL" : "—";

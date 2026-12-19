@@ -23,7 +23,7 @@ internal static class Program
     {
         var root = Path.Combine(Path.GetTempPath(), "YollukUI_" + Guid.NewGuid().ToString("N"));
         var output = Path.GetFullPath(args[1]); Directory.CreateDirectory(output);
-        Environment.SetEnvironmentVariable("GOREV_YOLLUKLARI_ROOT", root);
+        PortablePaths.TestRoot = root;
         PortablePaths.EnsureFolders();
         Directory.CreateDirectory(Path.Combine(PortablePaths.Sources, "02_Butce_ve_Tarifeler"));
         File.Copy(Path.Combine(args[0], "Kaynaklar/02_Butce_ve_Tarifeler/2026_H_Cetveli_Dogrulanmis_OnHesap.json"), Path.Combine(PortablePaths.Sources, "02_Butce_ve_Tarifeler/2026_H_Cetveli_Dogrulanmis_OnHesap.json"));
@@ -48,6 +48,8 @@ internal static class Program
             window.Left = SystemParameters.VirtualScreenLeft - 3000;
             window.Top = SystemParameters.VirtualScreenTop;
             window.IsHitTestVisible = false;
+            Check("Varsayılan açılış büyütülmüş", window.WindowState == WindowState.Maximized);
+            window.WindowState = WindowState.Normal;
             window.Show();
             var navigation = (ListBox)window.FindName("Navigation");
             var page = (StackPanel)window.FindName("Page");
@@ -74,12 +76,7 @@ internal static class Program
                 if (navigation.SelectedIndex != index)
                     throw new Exception("Gezinme tamamlanamadı: " + ((TextBlock)window.FindName("Status")).Text);
             }
-            TabControl Tabs() => Descendants<TabControl>(page).Single();
-            void SelectTab(int index)
-            {
-                Tabs().SelectedIndex = index + 1;
-                window.UpdateLayout();
-            }
+            void RefreshLive() => window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             void Pick(string name, object value)
             {
                 var combo = Descendants<ComboBox>(page).Single(x => AutomationProperties.GetName(x) == name);
@@ -102,23 +99,25 @@ internal static class Program
                 encoder.Save(file);
             }
 
-            Check("Ana ekran veri girisiyle acilir", navigation.SelectedIndex == 1);
+            Check("Ana ekran veri girisiyle acilir", navigation.SelectedIndex == 0);
             var headerTitles = Descendants<TextBlock>(window).Where(x =>
-                x.Text == "GÖREV YOLLUKLARI HESAPLAMA CETVELİ").ToArray();
+                x.Text == "Görev Yolluğu Hesaplayıcısı (GYH)").ToArray();
             Check("Baslik tek font boyutuyla altin vurguda",
-                headerTitles.Length == 1 && headerTitles[0].FontSize >= 23 &&
+                headerTitles.Length == 1 && headerTitles[0].FontSize == 18 &&
                 headerTitles[0].FontWeight == FontWeights.Bold);
+            Check("Üst barda sürüm gösterilir", Descendants<TextBlock>(window).Any(x => x.Text == MainWindow.ProgramVersion));
+            Check("Sol altta kurum adı var", Descendants<TextBlock>(window).Any(x => x.Text == "Sivaslı İlçe Milli Eğitim Müdürlüğü"));
             Check("Sol altta Created by Murat ÇALIMLIER imzasi var",
                 Descendants<TextBlock>(window).Any(x =>
-                    x.Text == "Created by Murat ÇALIMLIER" && x.FontWeight == FontWeights.Bold));
+                    x.Text == "Created by Murat ÇALIMLIER" && x.FontWeight == FontWeights.SemiBold &&
+                    x.Parent is StackPanel { Parent: Border card } && DockPanel.GetDock(card) == Dock.Bottom));
 
-            Check("Iki gorev turu secilebilir", Tabs().Items.Count == 3);
-            window.UpdateLayout();
-            Check("Gorev basliklari kesilmez",
-                Tabs().Items.OfType<TabItem>().Where(x => x.Visibility == Visibility.Visible)
-                    .All(x => x.ActualHeight >= 42 && x.ActualWidth >= 120));
-            SelectTab(0);
-            Check("Gecici gorev ekrani acildi", Tabs().SelectedIndex == 1);
+            Check("İki görev paneli ayrı menü öğeleri", navigation.Items.OfType<ListBoxItem>()
+                .Take(2).Select(item => item.Tag).SequenceEqual(new[] { "Geçici Görev", "Sürekli Görev" }));
+            Check("Sol menü düğmeleri 44 punto düzeninde", navigation.Items.OfType<ListBoxItem>().Where(item => item.IsEnabled).All(item => item.MinHeight == 44));
+            Check("Diğer işlemler sol alt menüde gruplanır", navigation.Items.OfType<ListBoxItem>()
+                .Skip(4).Select(item => item.Tag).SequenceEqual(new[] { "Sabitler", "Yedekleme / Ayarlar", "Kaynaklar" }));
+            Check("Geçici panel doğrudan açılır", !Descendants<TabControl>(page).Any());
             Check("Ek Ders tasarimi tum temel kaynaklari yuklendi",
                 window.TryFindResource("HakedisWorkspaceCard") is Style &&
                 window.TryFindResource("HakedisFieldText") is Style &&
@@ -130,7 +129,7 @@ internal static class Program
             Check("Ek Ders giris karti ve buton stili etkin",
                 Descendants<Border>(page).Any(x =>
                     ReferenceEquals(x.Style, window.FindResource("HakedisWorkspaceCard"))) &&
-                ReferenceEquals(FindButton("Hesapla").Style, window.FindResource("HakedisPrimaryAction")));
+                !Descendants<Button>(page).Any(x => Equals(x.Content, "Hesapla")));
 
             window.Width = 1700; window.Height = 900; window.UpdateLayout();
             var tempTitles = new[] { "1 · Bütçe Ve Tarife", "2 · Gidiş Ve Dönüş", "3 · Görev Ve Konaklama" }
@@ -175,7 +174,7 @@ internal static class Program
             }
             Check("Veri girisinde kaydet ve PDF butonlari yok",
                 !Descendants<Button>(page).Any(x => x.Content is string t && t.Contains("PDF")));
-            Click(FindButton("Hesapla"));
+            RefreshLive();
             Check("Eksik tarife girdisi kaydedilmez", repository.Load().Duties.Count == 0);
 
             Pick("Aylık Kadro Derecesi", 5);
@@ -190,22 +189,25 @@ internal static class Program
             Set("Konaklama Süresi (gece)", "2");
             Set("Günlük Konaklama Ücreti (TL)", "900");
             Set("Diğer Masraflar Toplamı (TL)", "50");
-            Click(FindButton("Hesapla"));
-            Check("Hesapla tiklaninca sonuc paneline gidilir",
-                navigation.SelectedIndex == 2 && repository.Load().Duties.Count == 0);
+            RefreshLive();
+            Check("Geçici hesap aynı panelde görünür",
+                navigation.SelectedIndex == 0 && repository.Load().Duties.Count == 0);
             Check("Gecici 2026 kisa hesap toplam 5470 TL", Descendants<TextBlock>(page)
                 .Any(x => x.Text == "5.470,00 TL"));
-            Check("Sonuc panelinde tek kaydet PDF aksiyonu var",
+            Check("Canlı kartlarda kaydet ve PDF işlemleri var",
                 Descendants<Button>(page).Count(x => x.Content is string t && t.Contains("PDF")) == 1 &&
-                FindButton("Düzenle") is not null && FindButton("Sil") is not null);
+                FindButton("Kaydet") is not null && FindButton("Formu temizle") is not null);
             Check("Kaydedilmemis hesap duzenlemeye geri donebilir", repository.Load().Duties.Count == 0);
-            Click(FindButton("Düzenle"));
-            Check("Duzenle tiklaninca alanlar korunur",
-                navigation.SelectedIndex == 1 && Box("Görev Süresi (gün)").Text == "3" &&
+            Go(1);
+            Check("Sürekli panel geçici form alanlarını göstermez",
+                !Descendants<TextBox>(page).Any(x => AutomationProperties.GetName(x) == "Görev Süresi (gün)"));
+            Go(0);
+            Check("Geçici taslak panel değişiminde korunur",
+                navigation.SelectedIndex == 0 && Box("Görev Süresi (gün)").Text == "3" &&
                 repository.Load().Duties.Count == 0);
-            Click(FindButton("Hesapla"));
-            Check("Giris duzeltme sonrasi sonuc tekrar acilir",
-                navigation.SelectedIndex == 2 && repository.Load().Duties.Count == 0);
+            RefreshLive();
+            Check("Taslağa dönünce canlı hesap yeniden görünür",
+                navigation.SelectedIndex == 0 && repository.Load().Duties.Count == 0);
             Capture("Gecici_Referans_Hesaplanmis", 1366, 768);
             Click(FindButton("Kaydet / PDF oluştur"));
             var temporary = repository.Load().Duties.Single();
@@ -218,10 +220,11 @@ internal static class Program
                 temporary.Expenses.Where(x => x.Kind == DraftLineKind.TicketOrTravel).Sum(x => x.Amount) == 220m);
             Check("Gecici hesap PDF olusturuldu",
                 Directory.GetFiles(PortablePaths.Outputs, "*.pdf").Length == 1 &&
-                openedFolder == PortablePaths.Outputs && FindButton("PDF oluştur").IsEnabled);
+                openedFolder == PortablePaths.Outputs && FindButton("PDF").IsEnabled);
+            Check("Kaydedilen görev Çıktı arşivinde açılır", navigation.SelectedIndex == 2 &&
+                Descendants<DataGrid>(page).Single().Items.Count == 1 && FindButton("Çıktı klasörünü aç").IsEnabled);
 
             Go(1);
-            SelectTab(1);
             Check("Sürekli görev iki giris karti, sonuc ayrica",
                 Descendants<TextBlock>(page).Any(x => x.Text == "1 · Tarife Ve Aile") &&
                 Descendants<TextBlock>(page).Any(x => x.Text == "2 · Eski Ve Yeni Görev Yeri") &&
@@ -240,17 +243,15 @@ internal static class Program
                     AutomationProperties.GetName(x) == "KGM / mesafe kanıtı" ||
                     AutomationProperties.GetName(x) == "Atama / işlem tarihi") &&
                 !Descendants<CheckBox>(page).Any());
-            Check("Bütçe dönemi gösterilir", Descendants<TextBlock>(page)
-                .Any(x => x.Text.Contains("2026 (01 Ocak")));
+            Check("Sabit bütçe dönemi başlıkta gösterilir", Descendants<TextBlock>(window)
+                .Any(x => x.Text == "2026 · YURT İÇİ") &&
+                !Descendants<TextBlock>(page).Any(x => x.Text.Contains("2026 (01 Ocak")));
             Capture("Surekli_Dokuz_Alan", 1700, 900);
             window.Width = 1024; window.Height = 768; window.UpdateLayout();
-            var boardScroll = Descendants<ScrollViewer>(page)
-                .First(x => x.HorizontalScrollBarVisibility == ScrollBarVisibility.Visible);
-            Check("Dar pencerede yatay kaydirma gercekten etkin",
-                boardScroll.ScrollableWidth > 0);
-            boardScroll.ScrollToHorizontalOffset(210);
-            window.UpdateLayout();
-            Check("Yatay kaydirma cubugu hareket ediyor", boardScroll.HorizontalOffset > 0);
+            Check("Dar pencerede yatay kaydırma çubuğu yok", !Descendants<ScrollViewer>(page)
+                .Any(x => x.HorizontalScrollBarVisibility is ScrollBarVisibility.Visible or ScrollBarVisibility.Auto &&
+                          x.ScrollableWidth > 1));
+            Check("Dar pencerede kartlar kullanılabilir", Box("Mesafe (km)").ActualWidth > 120);
             window.Width = 1700; window.Height = 900; window.UpdateLayout();
             Pick("Aylık Kadro Derecesi", 5);
             ChoiceBox("Ek Gösterge Grubu").SelectedValue = 0;
@@ -260,8 +261,8 @@ internal static class Program
             SelectPlace("Varış", "ADANA", "CEYHAN");
             Set("Mesafe (km)", "84");
             Set("Taşıt Ücreti (1 kişi için TL, varsa)", "250");
-            Click(FindButton("Hesapla"));
-            Check("Surekli hesaplamadan dogrudan sonuc paneline", navigation.SelectedIndex == 2);
+            RefreshLive();
+            Check("Sürekli hesap aynı panelde görünür", navigation.SelectedIndex == 1);
             Check("Sürekli hesap toplamı 31.270 TL", Descendants<TextBlock>(page)
                 .Any(x => x.Text == "31.270,00 TL"));
             Check("Sürekli yer değiştirme bileşeni doğru", Descendants<TextBlock>(page)
@@ -283,7 +284,14 @@ internal static class Program
                 permanent.TravelFarePerPerson == 250m &&
                 permanent.Departure.Year == 2026 && permanent.Station == DutyStationAssessment.Outside);
             Check("Surekli PDF olusturuldu", Directory.GetFiles(PortablePaths.Outputs, "*.pdf").Length == 2 &&
-                FindButton("PDF oluştur").IsEnabled);
+                FindButton("PDF").IsEnabled);
+            Check("Çıktı arşivinde sürekli filtre seçili", ChoiceBox("Çıktı görev türü").SelectedIndex == 1);
+            ChoiceBox("Çıktı görev türü").SelectedIndex = 0;
+            window.UpdateLayout();
+            Check("Geçici filtre yalnız geçici kayıtları gösterir", Descendants<DataGrid>(page).Single().Items.Count == 1 &&
+                Descendants<TextBlock>(page).Any(text => text.Text == temporary.DocumentNumber) &&
+                FindButton("Yazdır") is not null && FindButton("Detay") is not null);
+            Check("Çıktı arşivinde canlı bilgi kartı yok", !Descendants<TextBlock>(page).Any(text => text.Text == "Yolluk Toplamı"));
             Check("Onay beyanı uydurulmadi", !permanent.AmountsReviewed &&
                 !permanent.AssignmentReviewed && !permanent.StationReviewed);
             window.Hide();

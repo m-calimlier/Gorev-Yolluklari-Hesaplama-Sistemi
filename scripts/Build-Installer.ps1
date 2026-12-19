@@ -42,8 +42,7 @@ $guide = Join-Path $root 'docs\ASAMA8_KULLANIM.md'
 Copy-Item -LiteralPath $guide -Destination (Join-Path $payload 'KULLANIM.md')
 $expected = @(
     'GorevYolluklari.exe',
-    'KULLANIM.md',
-    'Kaynaklar\02_Butce_ve_Tarifeler\2026_H_Cetveli_Dogrulanmis_OnHesap.json'
+    'KULLANIM.md'
 )
 foreach ($name in $expected) {
     if (-not (Test-Path -LiteralPath (Join-Path $payload $name) -PathType Leaf)) {

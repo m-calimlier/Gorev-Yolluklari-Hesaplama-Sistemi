@@ -1,50 +1,112 @@
-<Window x:Class="GorevYolluklari.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Görev Yollukları Hesaplama Sistemi" Icon="Assets/RotaBelge.png" Width="1100" Height="730" MinWidth="800" MinHeight="560" Background="{StaticResource Navy}" Foreground="#F4F6FB" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" FontFamily="Segoe UI" FontSize="14" Language="tr-TR" WindowStartupLocation="CenterScreen">
- <Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Margin="0,0,0,16">
-   <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="Auto"/>
-    <ColumnDefinition Width="*"/>
-    <ColumnDefinition Width="Auto"/>
-   </Grid.ColumnDefinitions>
-   <Border Background="#123952" BorderBrush="#406685" BorderThickness="1" CornerRadius="12"
-           Width="65" Height="65" Padding="7" VerticalAlignment="Center">
-    <Image Source="Assets/RotaBelge.png" Stretch="Uniform"/>
-   </Border>
-   <StackPanel Grid.Column="1" Margin="15,0,10,0" VerticalAlignment="Center">
-    <TextBlock Text="GÖREV YOLLUKLARI HESAPLAMA CETVELİ"
-               Foreground="{StaticResource Gold}" FontWeight="Bold" FontSize="25"
-               TextWrapping="Wrap" TextOptions.TextFormattingMode="Display"
-               AutomationProperties.Name="Görev Yollukları Hesaplama Cetveli"/>
-    <Border Background="{StaticResource Gold}" Height="3" Width="240"
-            CornerRadius="2" Opacity="0.9" HorizontalAlignment="Left" Margin="0,7,0,0"/>
-   </StackPanel>
-   <Border Grid.Column="2" Background="#123952" BorderBrush="#406685"
-           BorderThickness="1" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
+<Window x:Class="GorevYolluklari.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:GorevYolluklari.App"
+ Title="Görev Yolluğu Hesaplayıcısı (GYH)" Icon="Assets/RotaBelge.png" Width="1920" Height="1080" MinWidth="800" MinHeight="560" Background="{StaticResource Navy}" Foreground="#F4F6FB" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" FontFamily="Segoe UI" FontSize="14" Language="tr-TR" WindowStartupLocation="CenterScreen">
+ <WindowChrome.WindowChrome>
+  <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"/>
+ </WindowChrome.WindowChrome>
+ <Grid Margin="6"><Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Background="#10243C" BorderBrush="#35546F" BorderThickness="1" CornerRadius="12,12,0,0" Padding="16,0,12,0">
+   <Grid Background="Transparent" MouseLeftButtonDown="MoveHeader">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="92"/><ColumnDefinition Width="*"/><ColumnDefinition Width="124"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+     <Image Source="Assets/RotaBelge.png" Width="42" Height="42" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="Görev Yolluğu Hesaplayıcısı (GYH)" Foreground="White" FontSize="18" FontWeight="Bold"/>
+      <TextBlock Text="Geçici ve sürekli görev yollukları" Foreground="#B9CBDA" FontSize="10.5" Margin="0,2,0,0"/>
+     </StackPanel>
+    </StackPanel>
+    <Border Grid.Column="1" Style="{StaticResource HakedisStatusBanner}" Margin="0,9,10,9">
+     <StackPanel><TextBlock Text="SÜRÜM" Foreground="#8FA8C0" FontSize="10"/>
+      <TextBlock Text="{x:Static local:MainWindow.ProgramVersion}" Foreground="{StaticResource HakedisGoldBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
+    </Border>
+    <Border Grid.Column="2" Style="{StaticResource HakedisStatusBanner}" Margin="0,9,10,9">
+     <StackPanel><TextBlock Text="İŞLEM PANELİ" Foreground="#8FA8C0" FontSize="10" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding SelectedItem.Tag, ElementName=Navigation}" Foreground="White" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+    </Border>
+    <Border Grid.Column="3" Style="{StaticResource HakedisStatusBanner}" Margin="0,9">
+     <StackPanel><TextBlock Text="BÜTÇE DÖNEMİ" Foreground="#8FA8C0" FontSize="10"/>
+      <TextBlock Text="2026 · YURT İÇİ" Foreground="{StaticResource HakedisGoldBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel>
+    </Border>
+    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+     <Button Style="{StaticResource GyhCaptionButton}" ToolTip="Küçült" AutomationProperties.Name="Küçült" Click="MinimizeWindow"><Path Style="{StaticResource GyhCaptionGlyph}" Data="M1,6 H11"/></Button>
+     <Button Style="{StaticResource GyhCaptionButton}" ToolTip="Büyüt / Geri Yükle" AutomationProperties.Name="Büyüt veya geri yükle" Click="ToggleWindow"><Path Style="{StaticResource GyhMaximizeGlyph}"/></Button>
+     <Button Style="{StaticResource GyhCaptionButton}" ToolTip="Kapat" AutomationProperties.Name="Kapat" Click="CloseWindow"><Path Style="{StaticResource GyhCaptionGlyph}" Data="M1,1 L11,11 M11,1 L1,11"/></Button>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource WorkspaceCard}" Padding="0" Margin="0,0,12,0"><DockPanel Margin="8">
+    <TextBlock DockPanel.Dock="Top" Text="İŞLEM MENÜSÜ" Foreground="#8FA8C0" FontSize="10.5" Margin="12,12,0,12"/>
+    <Border DockPanel.Dock="Bottom" Background="#132541" BorderBrush="#466780"
+            BorderThickness="1" CornerRadius="10" Margin="4,10,4,4" Padding="10">
     <StackPanel>
-     <TextBlock Text="2026 · YURT İÇİ" Foreground="#E8C778" FontSize="11"
-                FontWeight="SemiBold" HorizontalAlignment="Center"/>
-     <TextBlock Text="HESAPLAMA" Foreground="#CFDCE8" FontSize="10"
-                HorizontalAlignment="Center"/>
-    </StackPanel>
-   </Border>
-  </Grid>
-  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <Border Style="{StaticResource WorkspaceCard}" Padding="0" Margin="0,0,14,0"><DockPanel Margin="8">
-    <StackPanel DockPanel.Dock="Bottom" Margin="8,14,8,5">
+     <Border Background="#0B1C31" BorderBrush="#466780" BorderThickness="1" CornerRadius="7" Padding="7,9">
+      <StackPanel>
+       <Viewbox Width="22" Height="22" HorizontalAlignment="Center">
+        <Path Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.3" StrokeLineJoin="Round"
+              Data="M2,10 L16,2 30,10 Z M4,28 L28,28 M7,12 L7,25 M13,12 L13,25 M19,12 L19,25 M25,12 L25,25 M3,31 L29,31"/>
+       </Viewbox>
+       <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="0,8,0,2">
+        <TextBlock Text="Sivaslı İlçe Milli Eğitim Müdürlüğü" TextWrapping="NoWrap" FontFamily="Segoe UI"
+                   FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource HakedisGoldBrush}"/>
+       </Viewbox>
+      </StackPanel>
+     </Border>
+     <TextBlock Margin="2,10,0,0" Text="Görev Yolluğu&#10;Hesaplayıcısı (GYH)" Foreground="White"
+                FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <Border Height="1" Background="#776444" Margin="0,9"/>
      <TextBlock Text="Created by Murat ÇALIMLIER"
-                Foreground="{StaticResource Gold}" FontWeight="Bold" FontSize="11"
+                Foreground="{StaticResource Gold}" FontWeight="SemiBold" FontSize="11"
                 TextWrapping="Wrap" AutomationProperties.Name="Created by Murat ÇALIMLIER"/>
-     <Border Height="1" Background="#35566F" Margin="0,9,0,9"/>
-     <TextBlock Text="YOLLUK HESAPLAMA&#10;RESMÎ ONAY DEĞİLDİR"
-                Foreground="#B5C9D9" FontSize="10" TextWrapping="Wrap"/>
     </StackPanel>
+    </Border>
     <ListBox x:Name="Navigation" ItemContainerStyle="{StaticResource WorkspaceNavigationItem}"
       Background="Transparent" BorderThickness="0" Foreground="White"
       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-     <ListBox.ItemsPanel>
-      <ItemsPanelTemplate><DockPanel LastChildFill="False"/></ItemsPanelTemplate>
-     </ListBox.ItemsPanel>
+     <ListBox.ItemsPanel><ItemsPanelTemplate><Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     </Grid></ItemsPanelTemplate></ListBox.ItemsPanel>
+     <ListBoxItem Grid.Row="0" Tag="Geçici Görev" AutomationProperties.Name="Geçici Görev" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M4,12 H20 M14,6 L20,12 L14,18" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="GEÇİCİ GÖREV" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="1" Tag="Sürekli Görev" AutomationProperties.Name="Sürekli Görev" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M3,11 L12,3 L21,11 M6,10 V21 H18 V10 M10,21 V15 H14 V21" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="SÜREKLİ GÖREV" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="2" Tag="Çıktı" AutomationProperties.Name="Çıktı" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M3,8 H21 V21 H3 Z M7,8 V3 H17 V8 M7,14 H17 M7,17 H15" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="ÇIKTI" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="4" IsEnabled="False" Focusable="False" IsHitTestVisible="False">
+      <StackPanel Margin="0,0,0,7">
+       <Border Height="1" Background="#35546F" Margin="0,0,0,10"/>
+       <TextBlock Text="DİĞER İŞLEMLER" Foreground="#8FA8C0" FontSize="10.5"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="5" Tag="Sabitler" AutomationProperties.Name="Sabitler" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M4,6 H20 M4,12 H20 M4,18 H20 M8,4 V8 M16,10 V14" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="SABİTLER" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="6" Tag="Yedekleme / Ayarlar" AutomationProperties.Name="Yedekleme / Ayarlar" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M4,8 H20 V21 H4 Z M3,4 H21 V8 H3 Z M9,13 H15" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="YEDEKLEME / AYARLAR" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
+     <ListBoxItem Grid.Row="7" Tag="Kaynaklar" AutomationProperties.Name="Kaynaklar" MinHeight="44">
+      <StackPanel Orientation="Horizontal">
+       <Viewbox Width="19" Height="19" Margin="0,0,13,0"><Path Width="24" Height="24" Data="M5,2 H14 L20,8 V22 H5 Z M14,2 V8 H20 M9,12 H16 M9,16 H16" Stroke="{StaticResource HakedisGoldBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/></Viewbox>
+       <TextBlock Text="KAYNAKLAR" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </ListBoxItem>
     </ListBox></DockPanel></Border>
    <ScrollViewer x:Name="PageScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,0,10,0"><StackPanel x:Name="Page"/></ScrollViewer>
   </Grid>

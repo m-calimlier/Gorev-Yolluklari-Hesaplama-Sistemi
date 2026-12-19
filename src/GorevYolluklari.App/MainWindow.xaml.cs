@@ -38,7 +38,7 @@ public partial class MainWindow : Window
     private PersonnelRecord? _formPerson;
     private bool _formChanged;
     private bool _navigating;
-    private int _currentPage = 1;
+    private int _currentPage = -1;
     private readonly Func<string, string, MessageBoxButton, MessageBoxResult> _dialog;
 
     public MainWindow() : this(null, null) { }
@@ -51,25 +51,23 @@ public partial class MainWindow : Window
         _fetchDistance = fetchDistance ?? KgmDistanceLookup.FetchAsync;
         _dialog = dialog ?? ((message, title, buttons) => MessageBox.Show(this, message, title, buttons));
         InitializeComponent(); DataContext = _vm;
-        try { _vm.Load(_repository.Load()); }
-        catch (Exception ex) { _loadFailed = true; Status.Text = "Kayıt açılamadı. Kaydetme kapalı; Yedekleme bölümünden kurtarın. " + ex.Message; }
-        Navigation.ItemsSource = new[] { "Ana Sayfa", "Veri Girişi", "Hesapla", "Sabitler", "Yedekleme / Ayarlar", "Kaynaklar" };
-        // Mevcut sayfa indekslerini/kayıtları koru; günlük bildirim akışında yalnız ilgili sekmeleri göster.
-        var navigationStyle = new Style(typeof(ListBoxItem), (Style)FindResource("WorkspaceNavigationItem"));
-        foreach (var hiddenPage in new[] { "Ana Sayfa", "Sabitler", "Kaynaklar" })
+        PageScroll.SizeChanged += (_, _) => SetValue(CompactInputLayoutProperty, PageScroll.ActualWidth < 690);
+        var demo = Environment.GetCommandLineArgs().Contains("--ornek", StringComparer.Ordinal);
+        try
         {
-            var hidden = new DataTrigger { Binding = new Binding(), Value = hiddenPage };
-            hidden.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Collapsed));
-            navigationStyle.Triggers.Add(hidden);
+            if (demo && PortablePaths.TestRoot is not null && !File.Exists(_repository.FilePath))
+                SaveDemoRecords();
+            _vm.Load(_repository.Load());
         }
-        Navigation.ItemContainerStyle = navigationStyle;
+        catch (Exception ex) { _loadFailed = true; Status.Text = "Kayıt açılamadı. Kaydetme kapalı; Yedekleme bölümünden kurtarın. " + ex.Message; }
         Navigation.SelectionChanged += (_, _) => Navigate();
-        Navigation.SelectedIndex = Environment.GetCommandLineArgs().Contains("--sonuclar", StringComparer.Ordinal) ? 2 : 1;
+        Navigation.SelectedIndex = demo || Environment.GetCommandLineArgs().Contains("--sonuclar", StringComparer.Ordinal) ? 2 : 0;
+        if (demo && !_loadFailed) Status.Text = "Örnek çalışma alanı · İki sentetik görev kaydı.";
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, _) => Safe(SaveCurrent)));
         InputBindings.Add(new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control));
         Closing += OnClosing;
         Closed += (_, _) => CancelDistance();
-        try { var profile = JsonFileStore.Load<WindowProfile>(Path.Combine(PortablePaths.Data, "ekran.json")); if (profile is not null) ApplyProfile(profile.Width, profile.Height); }
+        try { var profile = JsonFileStore.Load<WindowProfile>(Path.Combine(PortablePaths.Data, "ekran.json")); ApplyProfile(profile?.Width ?? 1920, profile?.Height ?? 1080); }
         catch (Exception ex) { Status.Text = "Ekran ayarı okunamadı; kayıtlar korunuyor. " + ex.Message; }
     }
     private void Safe(Action action)
@@ -96,13 +94,30 @@ public partial class MainWindow : Window
     }
     private Border Metric(string caption, string amount)
     {
-        var value = new TextBlock { Text = amount, FontSize = 26, FontWeight = FontWeights.Bold,
-            Foreground = (Brush)FindResource("HakedisGoldBrush"), Margin = new(0, 6, 0, 0) };
+        var icon = caption switch
+        {
+            "Damga Vergisi" => "MetricDeductions",
+            "Hesaplanan Ödeme" => "MetricBank",
+            "Gündelik Tarifesi" => "MetricClock",
+            "Taşıt Gideri" or "Yer Değiştirme" => "MetricTransfer",
+            "Konaklama" => "MetricShield",
+            _ => "MetricCoins"
+        };
+        var gold = (Brush)FindResource("MetricGold");
+        var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        heading.Children.Add(new Image { Source = (ImageSource)FindResource(icon), Width = 24, Height = 24,
+            Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        heading.Children.Add(new TextBlock { Text = caption, Foreground = gold, FontSize = 11.5,
+            TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         var content = new StackPanel();
-        content.Children.Add(new TextBlock { Text = Heading(caption), Style = (Style)FindResource("HakedisCardSubtitle") });
-        content.Children.Add(value);
-        return new Border { Style = (Style)FindResource("HakedisMetricCard"), Child = content };
+        content.Children.Add(heading);
+        content.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly,
+            HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock
+            { Text = amount, FontSize = 26, FontWeight = FontWeights.Bold, Foreground = gold } });
+        return new Border { Style = (Style)FindResource("HakedisMetricCard"),
+            Child = content, Margin = new Thickness(0, 0, 8, 8) };
     }
+
     private Button Button(Panel parent, string label, Action action)
     {
         var important = label.Contains("PDF", StringComparison.OrdinalIgnoreCase) ||
@@ -119,7 +134,7 @@ public partial class MainWindow : Window
     {
         var box = new TextBox { Style = (Style)FindResource("HakedisFieldText") };
         AutomationProperties.SetName(box, label);
-        var binding = new Binding(path) { Source = source, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus, ValidatesOnExceptions = true, NotifyOnSourceUpdated = true, ConverterCulture = Tr, StringFormat = format };
+        var binding = new Binding(path) { Source = source, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged, ValidatesOnExceptions = true, NotifyOnSourceUpdated = true, ConverterCulture = Tr, StringFormat = format };
         if (source.GetType().GetProperty(path)!.PropertyType == typeof(DateTime?))
         {
             binding.StringFormat = null; binding.Converter = new OptionalDateInput();
@@ -133,6 +148,7 @@ public partial class MainWindow : Window
         parent.Children.Add(new Label { Content = new TextBlock { Text = Heading(label) },
             Target = box, Style = (Style)FindResource("HakedisFieldLabel") });
         parent.Children.Add(box);
+        box.TextChanged += (_, _) => QueueLiveCalculation();
         RegisterIssue(key, box, parent);
         _editors.Add(box);
         return box;
@@ -214,25 +230,38 @@ public partial class MainWindow : Window
             }
         }
         foreach (var check in _reviewChecks) check.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
+        QueueLiveCalculation();
     }
+    private bool _liveCalculationQueued;
+
+    private void QueueLiveCalculation()
+    {
+        if (_liveCards is null || !IsEntryPanel || _liveCalculationQueued) return;
+        _liveCalculationQueued = true;
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            _liveCalculationQueued = false;
+            if (IsEntryPanel) RefreshLiveCalculation();
+        }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private void ShowPage()
     {
         CancelDistance();
         _issueTargets.Clear();
         _expenseSummary = null;
-        _entryBoardScroll = null;
+        _liveCards = null;
         Page.Children.Clear(); _dependentEntryCards.Clear(); _personStatus = null; _taskStart = null; _editors.Clear(); _reviewChecks.Clear(); PageScroll.ScrollToTop();
         switch (Navigation.SelectedIndex)
         {
-            case 0: Home(); break;
-            case 1: EntryPage(); break;
-            case 2: ResultsPage(false); break;
-            case 3: ConstantsPage(); break;
-            case 4: SettingsPage(); break;
-            case 5: SourcesPage(); break;
+            case 0: EntryPage(DraftKind.TemporaryDuty); break;
+            case 1: EntryPage(DraftKind.PermanentDuty); break;
+            case 2: ResultsPage(); break;
+            case 4: ConstantsPage(); break;
+            case 5: SettingsPage(); break;
+            case 6: SourcesPage(); break;
         }
     }
-    private void Home() => ResultsPage(true);
 
     private DataGrid Grid(System.Collections.IEnumerable items, bool add)
     {
@@ -360,7 +389,7 @@ public partial class MainWindow : Window
 
     private void ExportXlsx()
     {
-        var dialog = new SaveFileDialog { Filter = "Excel değer dosyası (*.xlsx)|*.xlsx", FileName = "YOLLUK_GIDER_" + Guid.NewGuid().ToString("N")[..8] + ".xlsx", InitialDirectory = PortablePaths.Outputs };
+        var dialog = new WorkspaceSaveFileDialog { Filter = "Excel değer dosyası (*.xlsx)|*.xlsx", FileName = "YOLLUK_GIDER_" + Guid.NewGuid().ToString("N")[..8] + ".xlsx", InitialDirectory = PortablePaths.Outputs };
         if (dialog.ShowDialog(this) == true) { Exchange.WriteXlsx(dialog.FileName, Duty().Expenses); Status.Text = "XLSX kaydedildi: " + dialog.FileName; }
     }
     private string OutputPath(string prefix) => Path.Combine(PortablePaths.Outputs, prefix + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N")[..8] + ".pdf");
@@ -391,15 +420,33 @@ public partial class MainWindow : Window
         c.Children.Add(Text(PortablePaths.Root)); c.Children.Add(Text("Her kayıt güncellemesinde tarihli yedek alınır. Geri yükleme öncesi mevcut dosya korunur. JSON yedekleri şifreli değildir; güvenli bir konumda saklayın."));
         Button(c, "Yedek oluştur", () => { Save(); Status.Text = "Yedek oluşturuldu: " + _repository.CreateBackup(); });
         Button(c, "Yedekten geri yükle", () => {
-            var dialog = new OpenFileDialog { Filter = "JSON yedek (*.json)|*.json", InitialDirectory = PortablePaths.Backups };
+            var dialog = new WorkspaceOpenFileDialog { Filter = "JSON yedek (*.json)|*.json", InitialDirectory = PortablePaths.Backups };
             if (dialog.ShowDialog(this) != true) return;
             if (MessageBox.Show(this, "Mevcut disk kaydı koruyucu yedeğe alınacak. Kaydedilmemiş ekran değişiklikleri geri yüklenen kayıtla değiştirilecek. Devam edilsin mi?", "Yedek geri yükleme", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            _repository.Restore(dialog.FileName); ClearEntry(); _vm.Load(_repository.Load()); _dirty = false; _loadFailed = false; Status.Text = "Yedek geri yüklendi; önceki dosya da korundu."; ShowPage();
+            _repository.Restore(dialog.FileName); _entryDrafts.Clear(); ClearEntry(); _vm.Load(_repository.Load()); _dirty = false; _loadFailed = false; Status.Text = "Yedek geri yüklendi; önceki dosya da korundu."; ShowPage();
         });
         Button(c, "Veriler klasörü", () => OpenFolder(PortablePaths.Data)); Button(c, "Yedekler klasörü", () => OpenFolder(PortablePaths.Backups));
-        var profiles = new ComboBox { ItemsSource = new[] { "1024 × 768", "1366 × 768", "1920 × 1080" }, SelectedIndex = 1 }; c.Children.Add(profiles);
+        var profiles = new ComboBox { ItemsSource = new[] { "1024 × 768", "1366 × 768", "1920 × 1080" }, SelectedIndex = 2 }; c.Children.Add(profiles);
         Button(c, "Pencere profilini uygula", () => { var sizes = new[] { (1024d, 768d), (1366d, 768d), (1920d, 1080d) }; var (w, h) = sizes[profiles.SelectedIndex]; ApplyProfile(w, h); JsonFileStore.Save(Path.Combine(PortablePaths.Data, "ekran.json"), new WindowProfile(w, h)); });
     }
+    public static string ProgramVersion => "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+
+    private void MinimizeWindow(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    private void ToggleWindow(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void MoveHeader(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) ToggleWindow(sender, e);
+        else if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+    }
+
+    public static readonly DependencyProperty CompactInputLayoutProperty = DependencyProperty.Register(
+        nameof(CompactInputLayout), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    public bool CompactInputLayout => (bool)GetValue(CompactInputLayoutProperty);
+
     private void ApplyProfile(double width, double height)
     {
         if (width >= 1920 && height >= 1080)
@@ -419,7 +466,7 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         try { CommitEditors(); } catch { e.Cancel = true; Status.Text = "Hatalı alanı düzeltmeden pencere kapatılamaz."; return; }
-        if ((_formChanged || _personChanged) && _dialog("Açık görev formundaki değişiklikler kaydedilmedi. Kapatılsın mı?", "Görev formu", MessageBoxButton.YesNo) != MessageBoxResult.Yes) { e.Cancel = true; return; }
+        if ((_formChanged || _personChanged || _entryDrafts.Values.Any(draft => draft.Changed || draft.PersonChanged)) && _dialog("Açık görev formundaki değişiklikler kaydedilmedi. Kapatılsın mı?", "Görev formu", MessageBoxButton.YesNo) != MessageBoxResult.Yes) { e.Cancel = true; return; }
         if (!_dirty) return;
         var answer = MessageBox.Show(this, "Kaydedilmemiş değişiklikler var. Kaydedilsin mi?", "Kayıt kontrolü", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Cancel) e.Cancel = true;
